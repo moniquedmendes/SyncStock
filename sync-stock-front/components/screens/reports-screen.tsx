@@ -41,7 +41,7 @@ const monthlyMovements = [
   { mes: "Jun", entradas: 180, saidas: 150 },
 ]
 
-const PIE_COLORS = ["#1E3A8A", "#3B82F6", "#60A5FA", "#93C5FD", "#DBEAFE"]
+const PIE_COLORS = ["#B91C1C", "#EF4444", "#F59E0B", "#A8A29E", "#FECACA"]
 
 const reportCards = [
   {
@@ -199,16 +199,16 @@ export function ReportsScreen() {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={monthlyMovements}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2A2A2A" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#3A2528" />
                   <XAxis
                     dataKey="mes"
-                    stroke="#9CA3AF"
+                    stroke="#A8A29E"
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
                   <YAxis
-                    stroke="#9CA3AF"
+                    stroke="#A8A29E"
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
@@ -217,13 +217,13 @@ export function ReportsScreen() {
                   <Bar
                     dataKey="entradas"
                     name="Entradas"
-                    fill="#1E3A8A"
+                    fill="#B91C1C"
                     radius={[2, 2, 0, 0]}
                   />
                   <Bar
                     dataKey="saidas"
                     name="Saidas"
-                    fill="#60A5FA"
+                    fill="#F59E0B"
                     radius={[2, 2, 0, 0]}
                   />
                 </BarChart>
