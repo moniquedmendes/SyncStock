@@ -23,7 +23,10 @@ const navItems: { label: string; icon: React.ElementType; page: Page }[] = [
 ]
 
 export function AppSidebar() {
-  const { currentPage, navigate, logout } = useNavigation()
+  const { currentPage, currentUser, navigate, logout } = useNavigation()
+  const visibleNavItems = navItems.filter(
+    (item) => item.page !== "users" || currentUser?.perfil === "Admin",
+  )
 
   return (
     <aside className="fixed left-0 top-0 z-40 flex h-screen w-60 flex-col bg-sidebar border-r border-sidebar-border">
@@ -43,7 +46,7 @@ export function AppSidebar() {
       {/* Navigation */}
       <nav className="flex-1 px-3 py-4">
         <ul className="flex flex-col gap-1">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = currentPage === item.page
             return (
               <li key={item.page}>
