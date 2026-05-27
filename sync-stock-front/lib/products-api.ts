@@ -10,7 +10,14 @@ export interface Product {
   preco: number
   quantidadeEstoque: number
   estoqueMinimo: number
+  ativo: boolean
   statusEstoque: string
+}
+
+export type ProductStatusFilter = "active" | "inactive" | "all"
+
+export interface FetchProductsFilters {
+  status?: ProductStatusFilter
 }
 
 export interface CreateProductInput {
@@ -23,6 +30,8 @@ export interface CreateProductInput {
   quantidadeEstoque: number
   estoqueMinimo: number
 }
+
+export type UpdateProductInput = CreateProductInput
 
 export class ProductsApiError extends Error {
   status: number
@@ -56,8 +65,21 @@ function toErrorMessage(problem: ProblemPayload | null, fallback: string): strin
   return problem?.detail ?? problem?.title ?? fallback
 }
 
-export async function fetchProducts(): Promise<Product[]> {
-  const response = await fetch("/api/products", {
+function toProductsUrl(filters: FetchProductsFilters = {}): string {
+  const params = new URLSearchParams()
+
+  if (filters.status) {
+    params.set("status", filters.status)
+  }
+
+  const query = params.toString()
+  return query ? `/api/products?${query}` : "/api/products"
+}
+
+export async function fetchProducts(
+  filters: FetchProductsFilters = {},
+): Promise<Product[]> {
+  const response = await fetch(toProductsUrl(filters), {
     cache: "no-store",
     credentials: "include",
   })
@@ -73,24 +95,71 @@ export async function fetchProducts(): Promise<Product[]> {
   return (await response.json()) as Product[]
 }
 
-export async function createProduct(input: CreateProductInput): Promise<Product> {
-  const response = await fetch("/api/products", {
-    method: "POST",
+async function sendProductMutation(
+  url: string,
+  fallbackMessage: string,
+  init: RequestInit,
+): Promise<Product> {
+  const response = await fetch(url, {
     cache: "no-store",
     credentials: "include",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(input),
+    ...init,
   })
 
   if (!response.ok) {
     const problem = await readProblemPayload(response)
     throw new ProductsApiError(
-      toErrorMessage(problem, "Nao foi possivel salvar o produto."),
+      toErrorMessage(problem, fallbackMessage),
       response.status,
     )
   }
 
   return (await response.json()) as Product
+}
+
+export async function createProduct(input: CreateProductInput): Promise<Product> {
+  return sendProductMutation("/api/products", "Nao foi possivel salvar o produto.", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateProduct(
+  id: number,
+  input: UpdateProductInput,
+): Promise<Product> {
+  return sendProductMutation(
+    `/api/products/${id}`,
+    "Nao foi possivel atualizar o produto.",
+    {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  )
+}
+
+export async function deactivateProduct(id: number): Promise<Product> {
+  return sendProductMutation(
+    `/api/products/${id}/deactivate`,
+    "Nao foi possivel inativar o produto.",
+    {
+      method: "PATCH",
+    },
+  )
+}
+
+export async function reactivateProduct(id: number): Promise<Product> {
+  return sendProductMutation(
+    `/api/products/${id}/reactivate`,
+    "Nao foi possivel reativar o produto.",
+    {
+      method: "PATCH",
+    },
+  )
 }
