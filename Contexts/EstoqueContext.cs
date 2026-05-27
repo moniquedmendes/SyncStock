@@ -12,4 +12,5 @@ public class EstoqueContext : DbContext
     public DbSet<Usuario> Usuarios { get; set; }
     public DbSet<Produto> Produtos { get; set; }
     public DbSet<Movimentacao> Movimentacoes { get; set; }
+    public DbSet<SystemSettings> SystemSettings { get; set; }
 }
