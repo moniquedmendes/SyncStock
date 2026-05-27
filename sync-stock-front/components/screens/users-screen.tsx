@@ -1,264 +1,187 @@
 "use client"
 
-import { useState } from "react"
-import { Pencil, Trash2, UserPlus } from "lucide-react"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { useEffect, useMemo, useState } from "react"
+import { Search, UserPlus } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { UserFormDialog } from "@/components/screens/users/user-form-dialog"
+import { UsersTable } from "@/components/screens/users/users-table"
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-
-const users = [
-  {
-    id: 1,
-    name: "Carlos Silva",
-    login: "carlos.silva",
-    profile: "Administrador",
-    status: "Ativo",
-  },
-  {
-    id: 2,
-    name: "Maria Oliveira",
-    login: "maria.oliveira",
-    profile: "Operador",
-    status: "Ativo",
-  },
-  {
-    id: 3,
-    name: "Joao Santos",
-    login: "joao.santos",
-    profile: "Operador",
-    status: "Ativo",
-  },
-  {
-    id: 4,
-    name: "Ana Costa",
-    login: "ana.costa",
-    profile: "Administrador",
-    status: "Inativo",
-  },
-  {
-    id: 5,
-    name: "Pedro Ferreira",
-    login: "pedro.ferreira",
-    profile: "Operador",
-    status: "Ativo",
-  },
-  {
-    id: 6,
-    name: "Lucia Mendes",
-    login: "lucia.mendes",
-    profile: "Operador",
-    status: "Ativo",
-  },
-]
-
-function UserForm() {
-  const [name, setName] = useState("")
-  const [login, setLogin] = useState("")
-  const [password, setPassword] = useState("")
-  const [profile, setProfile] = useState("")
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="user-name" className="text-sm text-foreground">
-          Nome
-        </Label>
-        <Input
-          id="user-name"
-          placeholder="Nome completo"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="h-10 border-border bg-secondary text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="user-login" className="text-sm text-foreground">
-          Login
-        </Label>
-        <Input
-          id="user-login"
-          placeholder="nome.sobrenome"
-          value={login}
-          onChange={(e) => setLogin(e.target.value)}
-          className="h-10 border-border bg-secondary text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="user-password" className="text-sm text-foreground">
-          Senha
-        </Label>
-        <Input
-          id="user-password"
-          type="password"
-          placeholder="Crie uma senha"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="h-10 border-border bg-secondary text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label className="text-sm text-foreground">Perfil</Label>
-        <Select value={profile} onValueChange={setProfile}>
-          <SelectTrigger className="h-10 w-full border-border bg-secondary text-foreground">
-            <SelectValue placeholder="Selecione o perfil" />
-          </SelectTrigger>
-          <SelectContent className="border-border bg-card">
-            <SelectItem value="Administrador">Administrador</SelectItem>
-            <SelectItem value="Operador">Operador</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <Button className="mt-2 bg-primary text-primary-foreground hover:bg-primary/90">
-        Salvar Usuario
-      </Button>
-    </div>
-  )
-}
+  activateUser,
+  deactivateUser,
+  fetchUsers,
+  type User,
+} from "@/lib/users-api"
 
 export function UsersScreen() {
+  const [users, setUsers] = useState<User[]>([])
+  const [selectedUser, setSelectedUser] = useState<User | null>(null)
+  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [search, setSearch] = useState("")
+  const [reloadVersion, setReloadVersion] = useState(0)
+  const [statusActionId, setStatusActionId] = useState<number | null>(null)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadUsers() {
+      try {
+        setIsLoading(true)
+        setErrorMessage(null)
+        const data = await fetchUsers()
+        if (active) {
+          setUsers(data)
+        }
+      } catch (error) {
+        if (active) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Nao foi possivel carregar os usuarios.",
+          )
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    void loadUsers()
+
+    return () => {
+      active = false
+    }
+  }, [reloadVersion])
+
+  const filteredUsers = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase()
+    if (!normalizedSearch) {
+      return users
+    }
+
+    return users.filter(
+      (user) =>
+        user.nome.toLowerCase().includes(normalizedSearch) ||
+        user.login.toLowerCase().includes(normalizedSearch),
+    )
+  }, [search, users])
+
+  function applySavedUser(savedUser: User) {
+    setUsers((currentUsers) => {
+      const exists = currentUsers.some((user) => user.id === savedUser.id)
+      if (!exists) {
+        return [savedUser, ...currentUsers]
+      }
+
+      return currentUsers.map((user) =>
+        user.id === savedUser.id ? savedUser : user,
+      )
+    })
+  }
+
+  function openCreateDialog() {
+    setSelectedUser(null)
+    setIsFormOpen(true)
+  }
+
+  function openEditDialog(user: User) {
+    setSelectedUser(user)
+    setIsFormOpen(true)
+  }
+
+  async function handleStatusChange(user: User, nextActive: boolean) {
+    try {
+      setStatusActionId(user.id)
+      setErrorMessage(null)
+      const savedUser = nextActive
+        ? await activateUser(user.id)
+        : await deactivateUser(user.id)
+      applySavedUser(savedUser)
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Nao foi possivel atualizar o usuario.",
+      )
+    } finally {
+      setStatusActionId(null)
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6 p-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-foreground">
             Gestao de Usuarios
           </h2>
           <p className="text-sm text-muted-foreground">
-            Gerencie os usuarios e permissoes do sistema
+            Gerencie usuarios, perfis e acesso ao sistema
           </p>
         </div>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button
-              size="sm"
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              <UserPlus className="mr-1.5 h-4 w-4" />
-              Novo Usuario
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="border-border bg-card text-foreground sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle className="text-foreground">
-                Cadastrar Usuario
-              </DialogTitle>
-            </DialogHeader>
-            <UserForm />
-          </DialogContent>
-        </Dialog>
+        <Button size="sm" onClick={openCreateDialog}>
+          <UserPlus className="h-4 w-4" />
+          Novo Usuario
+        </Button>
       </div>
 
-      {/* Users Table */}
-      <Card className="border-border bg-card">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium text-card-foreground">
-            Usuarios do Sistema
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border hover:bg-transparent">
-                <TableHead className="text-xs text-muted-foreground">
-                  Nome
-                </TableHead>
-                <TableHead className="text-xs text-muted-foreground">
-                  Login
-                </TableHead>
-                <TableHead className="text-xs text-muted-foreground">
-                  Perfil
-                </TableHead>
-                <TableHead className="text-xs text-muted-foreground">
-                  Status
-                </TableHead>
-                <TableHead className="text-xs text-muted-foreground text-right">
-                  Acoes
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((user, i) => (
-                <TableRow
-                  key={user.id}
-                  className={`border-border ${i % 2 === 0 ? "bg-card" : "bg-secondary/20"}`}
-                >
-                  <TableCell className="text-sm font-medium text-card-foreground">
-                    {user.name}
-                  </TableCell>
-                  <TableCell className="text-sm font-mono text-muted-foreground">
-                    {user.login}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="secondary"
-                      className={
-                        user.profile === "Administrador"
-                          ? "border-none bg-primary/20 text-chart-2"
-                          : "border-none bg-secondary text-muted-foreground"
-                      }
-                    >
-                      {user.profile}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="secondary"
-                      className={
-                        user.status === "Ativo"
-                          ? "border-none bg-emerald-900/30 text-emerald-400"
-                          : "border-none bg-secondary text-muted-foreground"
-                      }
-                    >
-                      {user.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button
-                        className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                        aria-label={`Editar ${user.name}`}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        className="rounded p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive-foreground"
-                        aria-label={`Excluir ${user.name}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <div className="flex items-center gap-3">
+        <div className="relative max-w-sm flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            aria-label="Buscar usuarios"
+            className="h-9 border-border bg-secondary pl-9 text-sm"
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Buscar por nome ou login..."
+            value={search}
+          />
+        </div>
+        <Button
+          className="h-9"
+          onClick={() => setReloadVersion((current) => current + 1)}
+          type="button"
+        >
+          <Search className="h-4 w-4" />
+          Atualizar
+        </Button>
+      </div>
+
+      {errorMessage ? (
+        <div
+          role="alert"
+          className="rounded border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
+          {errorMessage}
+        </div>
+      ) : null}
+
+      {isLoading ? (
+        <Card className="border-border bg-card">
+          <CardContent className="px-6 py-10 text-sm text-muted-foreground">
+            Carregando usuarios...
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <UsersTable
+        users={filteredUsers}
+        isLoading={isLoading}
+        statusActionId={statusActionId}
+        onEdit={openEditDialog}
+        onActivate={(user) => void handleStatusChange(user, true)}
+        onDeactivate={(user) => void handleStatusChange(user, false)}
+      />
+
+      <UserFormDialog
+        open={isFormOpen}
+        user={selectedUser}
+        onClose={() => setIsFormOpen(false)}
+        onSaved={applySavedUser}
+      />
     </div>
   )
 }

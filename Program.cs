@@ -7,6 +7,7 @@ using SyncStock.Services.Auth;
 using SyncStock.Services.Dashboard;
 using SyncStock.Services.Products;
 using SyncStock.Services.StockMovements;
+using SyncStock.Services.Users;
 
 //dotnet watch o comando pra iniciar ou dotnet run
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +18,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IStockMovementService, StockMovementService>();
+builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -78,7 +80,9 @@ using (var scope = app.Services.CreateScope())
             Nome = "Administrador",
             Login = "admin",
             Senha = string.Empty,
-            Perfil = "Admin"
+            Perfil = "Admin",
+            Ativo = true,
+            CriadoEm = DateTimeOffset.UtcNow
         };
         administrador.Senha = passwordHasher.HashPassword(administrador, "admin123");
 

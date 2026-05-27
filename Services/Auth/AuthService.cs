@@ -27,7 +27,7 @@ public sealed class AuthService : IAuthService
         var usuario = await _context.Usuarios
             .FirstOrDefaultAsync(u => u.Login == login, cancellationToken);
 
-        if (usuario is null || string.IsNullOrWhiteSpace(usuario.Senha))
+        if (usuario is null || !usuario.Ativo || string.IsNullOrWhiteSpace(usuario.Senha))
         {
             return null;
         }
