@@ -6,6 +6,7 @@ using SyncStock.Models;
 using SyncStock.Services.Auth;
 using SyncStock.Services.Dashboard;
 using SyncStock.Services.Products;
+using SyncStock.Services.Settings;
 using SyncStock.Services.StockMovements;
 using SyncStock.Services.Users;
 
@@ -17,6 +18,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.AddScoped<IStockMovementService, StockMovementService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
