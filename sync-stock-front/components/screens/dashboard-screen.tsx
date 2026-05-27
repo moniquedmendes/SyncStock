@@ -227,16 +227,16 @@ export function DashboardScreen() {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={movementData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2A2A2A" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#3A2528" />
                   <XAxis
                     dataKey="mes"
-                    stroke="#9CA3AF"
+                    stroke="#A8A29E"
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
                   <YAxis
-                    stroke="#9CA3AF"
+                    stroke="#A8A29E"
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
@@ -246,17 +246,17 @@ export function DashboardScreen() {
                     type="monotone"
                     dataKey="entradas"
                     name="Entradas"
-                    stroke="#3B82F6"
+                    stroke="#EF4444"
                     strokeWidth={2}
-                    dot={{ fill: "#3B82F6", r: 3 }}
+                    dot={{ fill: "#EF4444", r: 3 }}
                   />
                   <Line
                     type="monotone"
                     dataKey="saidas"
                     name="Saidas"
-                    stroke="#60A5FA"
+                    stroke="#F59E0B"
                     strokeWidth={2}
-                    dot={{ fill: "#60A5FA", r: 3 }}
+                    dot={{ fill: "#F59E0B", r: 3 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -275,16 +275,16 @@ export function DashboardScreen() {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={categoryData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2A2A2A" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#3A2528" />
                   <XAxis
                     dataKey="categoria"
-                    stroke="#9CA3AF"
+                    stroke="#A8A29E"
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
                   />
                   <YAxis
-                    stroke="#9CA3AF"
+                    stroke="#A8A29E"
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
@@ -293,7 +293,7 @@ export function DashboardScreen() {
                   <Bar
                     dataKey="quantidade"
                     name="Quantidade"
-                    fill="#1E3A8A"
+                    fill="#B91C1C"
                     radius={[2, 2, 0, 0]}
                   />
                 </BarChart>
