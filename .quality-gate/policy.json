@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "profile": "syncstock-dotnet-next",
+  "project": {
+    "surfaces": [
+      {
+        "type": "node",
+        "root": "sync-stock-front",
+        "required": true,
+        "coverageJson": "../coverage/coverage-summary.json",
+        "commands": {
+          "install": "npm ci",
+          "test": "npm run test:coverage:ci",
+          "lint": "npm run lint",
+          "build": "npm run build",
+          "audit": "npm audit --audit-level=critical"
+        }
+      }
+    ]
+  },
+  "ci": {
+    "requiredChecks": [
+      "Security audit",
+      "Backend validation",
+      "UI validation",
+      "Tests & ratchet",
+      "Docker image gate"
+    ],
+    "advisoryChecks": [
+      "SonarCloud",
+      "SonarCloud Code Analysis"
+    ],
+    "coverageRatchet": true,
+    "maxFileLines": 300
+  },
+  "bootstrap": {
+    "license": {
+      "enabled": true,
+      "type": "MIT"
+    },
+    "funding": {
+      "enabled": true,
+      "buyMeACoffee": "ricardo230a"
+    },
+    "dependabot": {
+      "enabled": true
+    },
+    "readme": {
+      "enabled": true,
+      "style": "devandreotti"
+    }
+  },
+  "github": {
+    "copilotReview": true,
+    "branchProtection": true,
+    "requireConversationResolution": true
+  },
+  "dockerImageDoctor": {
+    "enabled": "auto",
+    "runWhen": "docker-files-present",
+    "scriptPath": "D:\\Dev\\Scripts\\seguranca\\18-Docker-Image-Doctor.ps1",
+    "agentArgs": [
+      "-Preset",
+      "AI",
+      "-ForAI",
+      "-Json",
+      "-FixPlan",
+      "-NoPrompt"
+    ],
+    "interactiveAllowed": false,
+    "blockOn": [
+      "Critical"
+    ],
+    "warnOn": [
+      "High",
+      "Medium"
+    ],
+    "fallbackWhenUnavailable": "static-advisory"
+  },
+  "localValidation": {
+    "untrackedAllowlist": [],
+    "pytestBasetempPattern": ".pytest-tmp-qg-${timestamp}-${pid}"
+  }
+}
