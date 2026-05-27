@@ -10,4 +10,5 @@ public sealed record ProductResponse(
     decimal Preco,
     int QuantidadeEstoque,
     int EstoqueMinimo,
+    bool Ativo,
     string StatusEstoque);
