@@ -23,6 +23,7 @@ export type Page =
   | "stock-movement"
   | "stock-history"
   | "reports"
+  | "my-account"
   | "users"
   | "settings"
 
@@ -34,6 +35,7 @@ interface NavigationContextType {
   isAuthLoading: boolean
   productSearchQuery: string
   setProductSearchQuery: (query: string) => void
+  refreshCurrentUser: () => Promise<void>
   login: (credentials: LoginCredentials) => Promise<void>
   logout: () => Promise<void>
 }
@@ -91,6 +93,14 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     setCurrentPage(page)
   }
 
+  async function refreshCurrentUser() {
+    const user = await fetchCurrentUser()
+    setCurrentUser(user)
+    if (!user) {
+      setCurrentPage("login")
+    }
+  }
+
   async function login(credentials: LoginCredentials) {
     const user = await loginWithCredentials({
       login: credentials.login.trim(),
@@ -119,6 +129,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     isAuthLoading,
     productSearchQuery,
     setProductSearchQuery,
+    refreshCurrentUser,
     login,
     logout,
   }

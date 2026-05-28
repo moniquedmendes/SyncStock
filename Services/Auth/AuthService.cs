@@ -24,8 +24,9 @@ public sealed class AuthService : IAuthService
         string senha,
         CancellationToken cancellationToken = default)
     {
+        var normalizedLogin = login.Trim().ToLowerInvariant();
         var usuario = await _context.Usuarios
-            .FirstOrDefaultAsync(u => u.Login == login, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Login == normalizedLogin, cancellationToken);
 
         if (usuario is null || !usuario.Ativo || string.IsNullOrWhiteSpace(usuario.Senha))
         {

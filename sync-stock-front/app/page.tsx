@@ -10,6 +10,7 @@ import { ProductRegisterScreen } from "@/components/screens/product-register-scr
 import { StockMovementScreen } from "@/components/screens/stock-movement-screen"
 import { StockHistoryScreen } from "@/components/screens/stock-history-screen"
 import { ReportsScreen } from "@/components/screens/reports-screen"
+import { MyAccountScreen } from "@/components/screens/my-account-screen"
 import { UsersScreen } from "@/components/screens/users-screen"
 import { SettingsScreen } from "@/components/screens/settings-screen"
 
@@ -37,6 +38,7 @@ function AppContent() {
     "stock-movement": <StockMovementScreen />,
     "stock-history": <StockHistoryScreen />,
     reports: <ReportsScreen />,
+    "my-account": <MyAccountScreen />,
     users: <UsersScreen />,
     settings: <SettingsScreen />,
   }

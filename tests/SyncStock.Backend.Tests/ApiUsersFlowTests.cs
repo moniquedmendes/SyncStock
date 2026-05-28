@@ -104,6 +104,24 @@ public sealed class ApiUsersFlowTests : IClassFixture<SyncStockWebApplicationFac
     }
 
     [Fact]
+    public async Task Login_normalizes_user_login_before_authentication()
+    {
+        await SeedUsersAsync([NewUser("Operador Um", "operador", "Operador")]);
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var response = await client.PostAsJsonAsync("/api/auth/login", new
+        {
+            login = " OPERADOR ",
+            senha = "admin123"
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Admin_can_update_activate_and_deactivate_other_users()
     {
         var admin = NewUser("Admin Geral", "admin", "Admin");
@@ -158,6 +176,81 @@ public sealed class ApiUsersFlowTests : IClassFixture<SyncStockWebApplicationFac
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task Operator_can_update_own_basic_info_and_password_without_changing_profile()
+    {
+        var admin = NewUser("Admin Geral", "admin", "Admin");
+        var user = NewUser("Operador Um", "operador", "Operador");
+        await SeedUsersAsync([admin, user]);
+        using var client = await CreateAuthenticatedClientAsync("operador", includeCsrf: true);
+
+        var updateResponse = await client.PutAsJsonAsync("/api/users/me", new
+        {
+            nome = "Operador Atualizado",
+            login = " OPERADOR.NOVO ",
+            perfil = "Admin",
+            ativo = false
+        });
+        var updated = await updateResponse.Content.ReadFromJsonAsync<ApiUserResponse>();
+        var meResponse = await client.GetAsync("/api/auth/me");
+        var currentUser = await meResponse.Content.ReadFromJsonAsync<ApiCurrentUserResponse>();
+        var passwordResponse = await client.PatchAsJsonAsync("/api/users/me/password", new
+        {
+            senha = "novaSenha123"
+        });
+
+        using var loginClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+        var loginResponse = await loginClient.PostAsJsonAsync("/api/auth/login", new
+        {
+            login = "operador.novo",
+            senha = "novaSenha123"
+        });
+
+        Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+        Assert.NotNull(updated);
+        Assert.Equal("Operador Atualizado", updated!.Nome);
+        Assert.Equal("operador.novo", updated.Login);
+        Assert.Equal("Operador", updated.Perfil);
+        Assert.True(updated.Ativo);
+        Assert.Equal(HttpStatusCode.OK, meResponse.StatusCode);
+        Assert.NotNull(currentUser);
+        Assert.Equal("Operador Atualizado", currentUser!.Nome);
+        Assert.Equal("operador.novo", currentUser.Login);
+        Assert.Equal("Operador", currentUser.Perfil);
+        Assert.Equal(HttpStatusCode.OK, passwordResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<EstoqueContext>();
+        var persisted = await context.Usuarios.SingleAsync(item => item.Id == user.Id);
+
+        Assert.Equal("Operador", persisted.Perfil);
+        Assert.True(persisted.Ativo);
+    }
+
+    [Fact]
+    public async Task Operator_cannot_manage_other_users_or_deactivate_accounts()
+    {
+        var admin = NewUser("Admin Geral", "admin", "Admin");
+        var user = NewUser("Operador Um", "operador", "Operador");
+        await SeedUsersAsync([admin, user]);
+        using var client = await CreateAuthenticatedClientAsync("operador", includeCsrf: true);
+
+        var updateAdminResponse = await client.PutAsJsonAsync($"/api/users/{admin.Id}", new
+        {
+            nome = "Admin Alterado",
+            login = "admin.alterado",
+            perfil = "Admin"
+        });
+        var deactivateSelfResponse = await client.PatchAsync($"/api/users/{user.Id}/deactivate", content: null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, updateAdminResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, deactivateSelfResponse.StatusCode);
     }
 
     private async Task SeedUsersAsync(IReadOnlyCollection<Usuario> users)
@@ -226,4 +319,6 @@ public sealed class ApiUsersFlowTests : IClassFixture<SyncStockWebApplicationFac
         string Perfil,
         bool Ativo,
         DateTimeOffset CriadoEm);
+
+    private sealed record ApiCurrentUserResponse(string Nome, string Login, string Perfil);
 }
