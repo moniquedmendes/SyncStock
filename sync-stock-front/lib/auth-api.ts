@@ -1,5 +1,7 @@
 "use client"
 
+import { getCsrfHeaders, resetCsrfToken } from "@/lib/csrf-api"
+
 export interface AuthUser {
   nome: string
   login: string
@@ -85,6 +87,7 @@ export async function loginWithCredentials(
     )
   }
 
+  resetCsrfToken()
   return (await response.json()) as AuthUser
 }
 
@@ -92,9 +95,13 @@ export async function logoutCurrentUser(): Promise<void> {
   const response = await fetch("/api/auth/logout", {
     method: "POST",
     credentials: "include",
+    headers: {
+      ...(await getCsrfHeaders()),
+    },
   })
 
   if (response.status === 401) {
+    resetCsrfToken()
     return
   }
 
@@ -105,4 +112,6 @@ export async function logoutCurrentUser(): Promise<void> {
       response.status,
     )
   }
+
+  resetCsrfToken()
 }

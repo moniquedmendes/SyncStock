@@ -83,23 +83,26 @@ describe("ProductRegisterScreen", () => {
   })
 
   it("submits the product to the api and navigates back to the products page", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-      jsonResponse(
-        {
-          id: 1,
-          codigo: "PF-001",
-          nome: "Pastilha de Freio Dianteira",
-          categoria: "Freios",
-          marca: "Bosch",
-          fornecedor: "Distribuidora Nacional",
-          preco: 89.9,
-          quantidadeEstoque: 18,
-          estoqueMinimo: 10,
-          statusEstoque: "Normal",
-        },
-        { status: 201 },
-      ),
-    )
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            id: 1,
+            codigo: "PF-001",
+            nome: "Pastilha de Freio Dianteira",
+            categoria: "Freios",
+            marca: "Bosch",
+            fornecedor: "Distribuidora Nacional",
+            preco: 89.9,
+            quantidadeEstoque: 18,
+            estoqueMinimo: 10,
+            statusEstoque: "Normal",
+          },
+          { status: 201 },
+        ),
+      )
     vi.stubGlobal("fetch", fetchMock)
 
     render(<ProductRegisterScreen />)
@@ -126,7 +129,8 @@ describe("ProductRegisterScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar Produto" }))
 
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("products"))
-    expect(fetchMock).toHaveBeenCalledWith(
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
       "/api/products",
       expect.objectContaining({
         method: "POST",

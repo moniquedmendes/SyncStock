@@ -91,6 +91,7 @@ public sealed class ApiAuthFlowTests : IClassFixture<SyncStockWebApplicationFact
         });
 
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        await ApiTestCsrf.AddHeaderAsync(client);
 
         var logoutResponse = await client.PostAsync("/api/auth/logout", content: null);
         var meResponse = await client.GetAsync("/api/auth/me");

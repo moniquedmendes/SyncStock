@@ -77,6 +77,7 @@ describe("SettingsScreen", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(settingsPayload))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(jsonResponse(updatedPayload))
     vi.stubGlobal("fetch", fetchMock)
 

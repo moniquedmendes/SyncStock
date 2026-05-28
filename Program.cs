@@ -1,5 +1,8 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SyncStock.Contexts;
 using SyncStock.Models;
@@ -16,6 +19,21 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var problem = new ValidationProblemDetails(context.ModelState)
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "Validation failed",
+            Detail = "Revise os campos enviados e tente novamente."
+        };
+
+        return new BadRequestObjectResult(problem);
+    };
+});
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IProductService, ProductService>();
@@ -105,6 +123,33 @@ app.UseRouting();
 app.UseSession();
 
 app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    if (RequiresCsrfValidation(context))
+    {
+        var antiforgery = context.RequestServices.GetRequiredService<IAntiforgery>();
+        try
+        {
+            await antiforgery.ValidateRequestAsync(context);
+        }
+        catch (AntiforgeryValidationException)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            context.Response.ContentType = "application/problem+json";
+            await JsonSerializer.SerializeAsync(
+                context.Response.Body,
+                new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "CSRF token invalid",
+                    Detail = "CSRF token ausente ou invalido."
+                });
+            return;
+        }
+    }
+
+    await next();
+});
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -116,3 +161,26 @@ app.MapControllerRoute(
 
 
 app.Run();
+
+static bool RequiresCsrfValidation(HttpContext context)
+{
+    if (!context.Request.Path.StartsWithSegments("/api"))
+    {
+        return false;
+    }
+
+    if (context.Request.Path.StartsWithSegments("/api/auth/login"))
+    {
+        return false;
+    }
+
+    if (!HttpMethods.IsPost(context.Request.Method)
+        && !HttpMethods.IsPut(context.Request.Method)
+        && !HttpMethods.IsPatch(context.Request.Method)
+        && !HttpMethods.IsDelete(context.Request.Method))
+    {
+        return false;
+    }
+
+    return context.User.Identity?.IsAuthenticated == true;
+}

@@ -124,6 +124,7 @@ describe("StockMovementScreen", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(productsPayload))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(
         jsonResponse(
           {
@@ -184,6 +185,7 @@ describe("StockMovementScreen", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse(productsPayload))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(
         jsonResponse(
           {

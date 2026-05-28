@@ -37,6 +37,7 @@ describe("users api", () => {
   it("sends user mutation requests to the expected endpoints", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockImplementation(async () => jsonResponse(userPayload))
     vi.stubGlobal("fetch", fetchMock)
 
@@ -57,43 +58,53 @@ describe("users api", () => {
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
+      "/api/auth/csrf",
+      expect.objectContaining({ credentials: "include" }),
+    )
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
       "/api/users",
       expect.objectContaining({ method: "POST" }),
     )
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       "/api/users/1",
       expect.objectContaining({ method: "PUT" }),
     )
     expect(fetchMock).toHaveBeenNthCalledWith(
-      3,
+      4,
       "/api/users/1/deactivate",
       expect.objectContaining({ method: "PATCH" }),
     )
     expect(fetchMock).toHaveBeenNthCalledWith(
-      4,
+      5,
       "/api/users/1/activate",
       expect.objectContaining({ method: "PATCH" }),
     )
     expect(fetchMock).toHaveBeenNthCalledWith(
-      5,
+      6,
       "/api/users/1/password",
       expect.objectContaining({ method: "PATCH" }),
     )
+    const headers = (fetchMock.mock.calls[1][1] as RequestInit).headers as Headers
+    expect(headers.get("X-CSRF-TOKEN")).toBe("csrf-token")
   })
 
   it("uses problem details for user errors", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>().mockResolvedValue(
-        jsonResponse(
-          {
-            title: "Duplicate user login",
-            detail: "Ja existe um usuario cadastrado com esse login.",
-          },
-          { status: 409 },
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
+        .mockResolvedValueOnce(
+          jsonResponse(
+            {
+              title: "Duplicate user login",
+              detail: "Ja existe um usuario cadastrado com esse login.",
+            },
+            { status: 409 },
+          ),
         ),
-      ),
     )
 
     await expect(

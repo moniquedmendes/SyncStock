@@ -249,6 +249,7 @@ public sealed class ApiStockMovementsFlowTests : IClassFixture<SyncStockWebAppli
         });
 
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        await ApiTestCsrf.AddHeaderAsync(client);
         return client;
     }
 

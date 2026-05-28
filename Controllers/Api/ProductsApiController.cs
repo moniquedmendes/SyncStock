@@ -49,6 +49,7 @@ public sealed class ProductsApiController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ProductResponse>> CreateProduct(
         [FromBody] CreateProductRequest request,
         CancellationToken cancellationToken)
@@ -68,6 +69,7 @@ public sealed class ProductsApiController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ProductResponse>> UpdateProduct(
         int id,
         [FromBody] UpdateProductRequest request,
@@ -78,6 +80,7 @@ public sealed class ProductsApiController : ControllerBase
     }
 
     [HttpPatch("{id:int}/deactivate")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ProductResponse>> DeactivateProduct(
         int id,
         CancellationToken cancellationToken)
@@ -87,6 +90,7 @@ public sealed class ProductsApiController : ControllerBase
     }
 
     [HttpPatch("{id:int}/reactivate")]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<ProductResponse>> ReactivateProduct(
         int id,
         CancellationToken cancellationToken)

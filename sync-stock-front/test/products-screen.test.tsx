@@ -95,6 +95,7 @@ describe("ProductsScreen", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse([activeProduct]))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(jsonResponse(updatedProduct))
 
     vi.stubGlobal("fetch", fetchMock)
@@ -172,6 +173,7 @@ describe("ProductsScreen", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse([activeProduct]))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(
         jsonResponse(
           {
@@ -207,6 +209,7 @@ describe("ProductsScreen", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse([activeProduct]))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(jsonResponse({ ...activeProduct, ativo: false }))
 
     vi.stubGlobal("fetch", fetchMock)
@@ -236,6 +239,7 @@ describe("ProductsScreen", () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([inactiveProduct]))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(jsonResponse({ ...inactiveProduct, ativo: true }))
 
     vi.stubGlobal("fetch", fetchMock)

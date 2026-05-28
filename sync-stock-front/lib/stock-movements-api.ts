@@ -1,5 +1,7 @@
 "use client"
 
+import { getCsrfHeaders } from "@/lib/csrf-api"
+
 export type StockMovementType = "Entrada" | "Saida"
 
 export interface CreateStockMovementInput {
@@ -62,6 +64,7 @@ export async function createStockMovement(
     credentials: "include",
     headers: {
       "content-type": "application/json",
+      ...(await getCsrfHeaders()),
     },
     body: JSON.stringify(input),
   })

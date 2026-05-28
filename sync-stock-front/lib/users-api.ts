@@ -1,5 +1,7 @@
 "use client"
 
+import { getCsrfHeaders } from "@/lib/csrf-api"
+
 export type UserProfile = "Admin" | "Operador"
 
 export interface User {
@@ -61,10 +63,18 @@ async function sendUserRequest<T>(
   fallbackMessage: string,
   init: RequestInit = {},
 ): Promise<T> {
+  const headers = new Headers(init.headers)
+  if (init.method && init.method !== "GET") {
+    for (const [name, value] of Object.entries(await getCsrfHeaders())) {
+      headers.set(name, value)
+    }
+  }
+
   const response = await fetch(url, {
     cache: "no-store",
     credentials: "include",
     ...init,
+    headers,
   })
 
   if (!response.ok) {

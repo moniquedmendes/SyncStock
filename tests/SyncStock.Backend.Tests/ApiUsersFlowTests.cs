@@ -26,7 +26,7 @@ public sealed class ApiUsersFlowTests : IClassFixture<SyncStockWebApplicationFac
             NewUser("Admin Geral", "admin", "Admin"),
             NewUser("Operador Um", "operador", "Operador")
         ]);
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.GetAsync("/api/users");
         var payload = await response.Content.ReadFromJsonAsync<List<ApiUserResponse>>();
@@ -53,7 +53,7 @@ public sealed class ApiUsersFlowTests : IClassFixture<SyncStockWebApplicationFac
     public async Task Create_user_hashes_password_and_rejects_duplicate_login()
     {
         await SeedUsersAsync([NewUser("Admin Geral", "admin", "Admin")]);
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var createdResponse = await client.PostAsJsonAsync("/api/users", new
         {
@@ -109,7 +109,7 @@ public sealed class ApiUsersFlowTests : IClassFixture<SyncStockWebApplicationFac
         var admin = NewUser("Admin Geral", "admin", "Admin");
         var user = NewUser("Operador Um", "operador", "Operador");
         await SeedUsersAsync([admin, user]);
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var updateResponse = await client.PutAsJsonAsync($"/api/users/{user.Id}", new
         {
@@ -140,7 +140,7 @@ public sealed class ApiUsersFlowTests : IClassFixture<SyncStockWebApplicationFac
         var admin = NewUser("Admin Geral", "admin", "Admin");
         var user = NewUser("Operador Um", "operador", "Operador");
         await SeedUsersAsync([admin, user]);
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.PatchAsJsonAsync($"/api/users/{user.Id}/password", new
         {
@@ -195,7 +195,9 @@ public sealed class ApiUsersFlowTests : IClassFixture<SyncStockWebApplicationFac
         };
     }
 
-    private async Task<HttpClient> CreateAuthenticatedClientAsync(string login = "admin")
+    private async Task<HttpClient> CreateAuthenticatedClientAsync(
+        string login = "admin",
+        bool includeCsrf = false)
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -209,6 +211,11 @@ public sealed class ApiUsersFlowTests : IClassFixture<SyncStockWebApplicationFac
         });
 
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        if (includeCsrf)
+        {
+            await ApiTestCsrf.AddHeaderAsync(client);
+        }
+
         return client;
     }
 
