@@ -8,7 +8,17 @@ function BrokenConsumer() {
 }
 
 function NavigationHarness() {
-  const { currentPage, currentUser, isAuthenticated, isAuthLoading, login, logout, navigate } = useNavigation()
+  const {
+    currentPage,
+    currentUser,
+    isAuthenticated,
+    isAuthLoading,
+    login,
+    logout,
+    navigate,
+    productSearchQuery,
+    setProductSearchQuery,
+  } = useNavigation()
 
   return (
     <div>
@@ -16,8 +26,10 @@ function NavigationHarness() {
       <span data-testid="auth">{String(isAuthenticated)}</span>
       <span data-testid="loading">{String(isAuthLoading)}</span>
       <span data-testid="user">{currentUser?.login ?? "anonymous"}</span>
+      <span data-testid="product-search">{productSearchQuery}</span>
       <button onClick={() => void login({ login: "admin", senha: "admin123" })}>login</button>
       <button onClick={() => navigate("products")}>products</button>
+      <button onClick={() => setProductSearchQuery("pastilha")}>search</button>
       <button onClick={() => void logout()}>logout</button>
     </div>
   )
@@ -71,6 +83,9 @@ describe("NavigationProvider", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "products" }))
     expect(screen.getByTestId("page")).toHaveTextContent("products")
+
+    fireEvent.click(screen.getByRole("button", { name: "search" }))
+    expect(screen.getByTestId("product-search")).toHaveTextContent("pastilha")
 
     fireEvent.click(screen.getByRole("button", { name: "logout" }))
     await waitFor(() => expect(screen.getByTestId("page")).toHaveTextContent("login"))

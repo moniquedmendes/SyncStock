@@ -21,6 +21,7 @@ export type Page =
   | "products"
   | "product-register"
   | "stock-movement"
+  | "stock-history"
   | "reports"
   | "users"
   | "settings"
@@ -31,6 +32,8 @@ interface NavigationContextType {
   currentUser: AuthUser | null
   isAuthenticated: boolean
   isAuthLoading: boolean
+  productSearchQuery: string
+  setProductSearchQuery: (query: string) => void
   login: (credentials: LoginCredentials) => Promise<void>
   logout: () => Promise<void>
 }
@@ -41,6 +44,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const [currentPage, setCurrentPage] = useState<Page>("login")
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null)
   const [isAuthLoading, setIsAuthLoading] = useState(true)
+  const [productSearchQuery, setProductSearchQuery] = useState("")
   const isAuthenticated = currentUser !== null
 
   useEffect(() => {
@@ -113,6 +117,8 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     currentUser,
     isAuthenticated,
     isAuthLoading,
+    productSearchQuery,
+    setProductSearchQuery,
     login,
     logout,
   }

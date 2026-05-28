@@ -1,22 +1,37 @@
 "use client"
 
+import type { FormEvent } from "react"
 import { Bell, Search, User } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { useNavigation } from "@/lib/navigation-context"
 
 export function AppHeader() {
-  const { currentUser } = useNavigation()
+  const { currentUser, navigate, productSearchQuery, setProductSearchQuery } =
+    useNavigation()
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    navigate("products")
+  }
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-accent px-6">
-      {/* Search */}
-      <div className="relative w-80">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <form className="relative w-96 max-w-[40vw]" onSubmit={handleSearch}>
         <Input
+          aria-label="Buscar produtos"
           placeholder="Buscar produtos, fornecedores..."
+          value={productSearchQuery}
+          onChange={(event) => setProductSearchQuery(event.target.value)}
           className="h-9 border-secondary bg-secondary pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
         />
-      </div>
+        <button
+          type="submit"
+          className="absolute left-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <Search className="h-4 w-4" />
+          <span className="sr-only">Buscar</span>
+        </button>
+      </form>
 
       {/* Right actions */}
       <div className="flex items-center gap-4">

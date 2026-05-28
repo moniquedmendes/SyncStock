@@ -19,12 +19,11 @@ const statusOptions: Array<{ label: string; value: ProductStatusFilter }> = [
 ]
 
 export function ProductsScreen() {
-  const { navigate } = useNavigation()
+  const { navigate, productSearchQuery, setProductSearchQuery } = useNavigation()
   const [products, setProducts] = useState<Product[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [reloadVersion, setReloadVersion] = useState(0)
-  const [nameFilter, setNameFilter] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("all")
   const [supplierFilter, setSupplierFilter] = useState("all")
   const [statusFilter, setStatusFilter] =
@@ -76,12 +75,13 @@ export function ProductsScreen() {
   const filtered = useMemo(
     () =>
       products.filter((product) => {
-        const normalizedSearch = nameFilter.trim().toLowerCase()
+        const normalizedSearch = productSearchQuery.trim().toLowerCase()
         const matchSearch =
           !normalizedSearch ||
           product.nome.toLowerCase().includes(normalizedSearch) ||
           product.codigo.toLowerCase().includes(normalizedSearch) ||
-          product.marca.toLowerCase().includes(normalizedSearch)
+          product.marca.toLowerCase().includes(normalizedSearch) ||
+          product.fornecedor.toLowerCase().includes(normalizedSearch)
         const matchCategory =
           categoryFilter === "all" || product.categoria === categoryFilter
         const matchSupplier =
@@ -89,7 +89,7 @@ export function ProductsScreen() {
 
         return matchSearch && matchCategory && matchSupplier
       }),
-    [products, nameFilter, categoryFilter, supplierFilter],
+    [products, productSearchQuery, categoryFilter, supplierFilter],
   )
 
   function productMatchesStatus(product: Product) {
@@ -177,9 +177,9 @@ export function ProductsScreen() {
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="product-search"
-                  placeholder="Buscar por nome, codigo ou marca..."
-                  value={nameFilter}
-                  onChange={(event) => setNameFilter(event.target.value)}
+                  placeholder="Buscar por nome, codigo, marca ou fornecedor..."
+                  value={productSearchQuery}
+                  onChange={(event) => setProductSearchQuery(event.target.value)}
                   className="h-9 border-border bg-secondary pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
                 />
               </div>

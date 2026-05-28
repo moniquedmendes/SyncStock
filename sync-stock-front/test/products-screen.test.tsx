@@ -1,13 +1,24 @@
+import React from "react"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { ProductsScreen } from "@/components/screens/products-screen"
 import { jsonResponse } from "@/test/auth-helpers"
 
 const navigateMock = vi.fn()
+const setProductSearchQueryMock = vi.fn()
 
 vi.mock("@/lib/navigation-context", () => ({
-  useNavigation: () => ({
-    navigate: navigateMock,
-  }),
+  useNavigation: () => {
+    const [productSearchQuery, setQueryState] = React.useState("")
+
+    return {
+      navigate: navigateMock,
+      productSearchQuery,
+      setProductSearchQuery: (query: string) => {
+        setProductSearchQueryMock(query)
+        setQueryState(query)
+      },
+    }
+  },
 }))
 
 const activeProduct = {
@@ -49,6 +60,7 @@ const inactiveProduct = {
 describe("ProductsScreen", () => {
   beforeEach(() => {
     navigateMock.mockReset()
+    setProductSearchQueryMock.mockReset()
     vi.restoreAllMocks()
   })
 
@@ -69,12 +81,13 @@ describe("ProductsScreen", () => {
     expect(screen.getByText("Filtro de Oleo Motor")).toBeInTheDocument()
 
     fireEvent.change(
-      screen.getByPlaceholderText("Buscar por nome, codigo ou marca..."),
+      screen.getByPlaceholderText("Buscar por nome, codigo, marca ou fornecedor..."),
       {
         target: { value: "Filtro" },
       },
     )
 
+    expect(setProductSearchQueryMock).toHaveBeenCalledWith("Filtro")
     expect(screen.queryByText("Pastilha de Freio Dianteira")).not.toBeInTheDocument()
     expect(screen.getByText("Filtro de Oleo Motor")).toBeInTheDocument()
 

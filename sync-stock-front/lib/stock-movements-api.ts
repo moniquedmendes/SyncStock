@@ -23,6 +23,24 @@ export interface StockMovement {
   resultingStock: number
 }
 
+export interface StockMovementListItem {
+  id: number
+  productId: number
+  productName: string
+  type: StockMovementType
+  quantity: number
+  date: string
+  observation: string
+  currentStock: number
+}
+
+export interface StockMovementFilters {
+  from?: string
+  to?: string
+  type?: StockMovementType | "all"
+  productId?: number
+}
+
 export class StockMovementsApiError extends Error {
   status: number
 
@@ -51,8 +69,44 @@ async function readProblemPayload(response: Response): Promise<ProblemPayload | 
   }
 }
 
-function toErrorMessage(problem: ProblemPayload | null): string {
-  return problem?.detail ?? problem?.title ?? "Nao foi possivel registrar a movimentacao."
+function toErrorMessage(problem: ProblemPayload | null, fallback: string): string {
+  return problem?.detail ?? problem?.title ?? fallback
+}
+
+export async function fetchStockMovements(
+  filters: StockMovementFilters = {},
+): Promise<StockMovementListItem[]> {
+  const params = new URLSearchParams()
+  if (filters.from) {
+    params.set("from", filters.from)
+  }
+  if (filters.to) {
+    params.set("to", filters.to)
+  }
+  if (filters.type && filters.type !== "all") {
+    params.set("type", filters.type)
+  }
+  if (filters.productId) {
+    params.set("productId", String(filters.productId))
+  }
+
+  const response = await fetch(
+    `/api/stock-movements${params.size > 0 ? `?${params.toString()}` : ""}`,
+    {
+      cache: "no-store",
+      credentials: "include",
+    },
+  )
+
+  if (!response.ok) {
+    const problem = await readProblemPayload(response)
+    throw new StockMovementsApiError(
+      toErrorMessage(problem, "Nao foi possivel carregar as movimentacoes."),
+      response.status,
+    )
+  }
+
+  return (await response.json()) as StockMovementListItem[]
 }
 
 export async function createStockMovement(
@@ -71,7 +125,10 @@ export async function createStockMovement(
 
   if (!response.ok) {
     const problem = await readProblemPayload(response)
-    throw new StockMovementsApiError(toErrorMessage(problem), response.status)
+    throw new StockMovementsApiError(
+      toErrorMessage(problem, "Nao foi possivel registrar a movimentacao."),
+      response.status,
+    )
   }
 
   return (await response.json()) as StockMovement
