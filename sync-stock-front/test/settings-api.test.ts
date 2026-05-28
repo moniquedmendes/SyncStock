@@ -29,7 +29,10 @@ describe("settings api", () => {
   })
 
   it("updates settings with JSON body", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(settingsPayload))
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
+      .mockResolvedValueOnce(jsonResponse(settingsPayload))
     vi.stubGlobal("fetch", fetchMock)
 
     await updateSettings(settingsPayload)
@@ -39,16 +42,22 @@ describe("settings api", () => {
       expect.objectContaining({
         method: "PUT",
         body: JSON.stringify(settingsPayload),
+        headers: expect.any(Object),
       }),
     )
+    const headers = fetchMock.mock.calls[1][1]?.headers as Record<string, string>
+    expect(headers["X-CSRF-TOKEN"]).toBe("csrf-token")
   })
 
   it("uses problem details for errors", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>().mockResolvedValue(
-        jsonResponse({ detail: "Falha ao salvar configuracoes." }, { status: 500 }),
-      ),
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
+        .mockResolvedValueOnce(
+          jsonResponse({ detail: "Falha ao salvar configuracoes." }, { status: 500 }),
+        ),
     )
 
     await expect(updateSettings(settingsPayload)).rejects.toThrow(

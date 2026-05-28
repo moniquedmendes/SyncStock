@@ -46,7 +46,7 @@ public sealed class ApiSettingsFlowTests : IClassFixture<SyncStockWebApplication
     public async Task Settings_endpoint_returns_default_settings_when_no_row_exists()
     {
         await ResetUsersAndSettingsAsync();
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.GetAsync("/api/settings");
         var payload = await response.Content.ReadFromJsonAsync<ApiSettingsResponse>();
@@ -62,7 +62,7 @@ public sealed class ApiSettingsFlowTests : IClassFixture<SyncStockWebApplication
     public async Task Admin_can_update_and_reload_persisted_settings()
     {
         await ResetUsersAndSettingsAsync();
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var updateResponse = await client.PutAsJsonAsync("/api/settings", new
         {
@@ -91,7 +91,7 @@ public sealed class ApiSettingsFlowTests : IClassFixture<SyncStockWebApplication
     public async Task Update_settings_validates_required_fields()
     {
         await ResetUsersAndSettingsAsync();
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.PutAsJsonAsync("/api/settings", new
         {
@@ -162,7 +162,8 @@ public sealed class ApiSettingsFlowTests : IClassFixture<SyncStockWebApplication
 
     private async Task<HttpClient> CreateAuthenticatedClientAsync(
         string login = "admin",
-        string senha = "admin123")
+        string senha = "admin123",
+        bool includeCsrf = false)
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -176,6 +177,11 @@ public sealed class ApiSettingsFlowTests : IClassFixture<SyncStockWebApplication
         });
 
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        if (includeCsrf)
+        {
+            await ApiTestCsrf.AddHeaderAsync(client);
+        }
+
         return client;
     }
 

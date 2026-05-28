@@ -63,6 +63,7 @@ describe("UsersScreen", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(jsonResponse(operatorUser, { status: 201 }))
     vi.stubGlobal("fetch", fetchMock)
 
@@ -96,6 +97,7 @@ describe("UsersScreen", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(
         jsonResponse(
           {
@@ -138,6 +140,7 @@ describe("UsersScreen", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse([operatorUser]))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(jsonResponse(updatedUser))
       .mockResolvedValueOnce(jsonResponse(updatedUser))
     vi.stubGlobal("fetch", fetchMock)
@@ -157,12 +160,12 @@ describe("UsersScreen", () => {
 
     await waitFor(() => expect(screen.getByText("Maria Atualizada")).toBeInTheDocument())
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       "/api/users/2",
       expect.objectContaining({ method: "PUT" }),
     )
     expect(fetchMock).toHaveBeenNthCalledWith(
-      3,
+      4,
       "/api/users/2/password",
       expect.objectContaining({ method: "PATCH" }),
     )
@@ -172,6 +175,7 @@ describe("UsersScreen", () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse([operatorUser, inactiveUser]))
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockResolvedValueOnce(jsonResponse({ ...operatorUser, ativo: false }))
       .mockResolvedValueOnce(jsonResponse({ ...inactiveUser, ativo: true }))
     vi.stubGlobal("fetch", fetchMock)
@@ -183,14 +187,14 @@ describe("UsersScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Inativar maria" }))
     fireEvent.click(screen.getByRole("button", { name: "Ativar joao" }))
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4))
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       "/api/users/2/deactivate",
       expect.objectContaining({ method: "PATCH" }),
     )
     expect(fetchMock).toHaveBeenNthCalledWith(
-      3,
+      4,
       "/api/users/3/activate",
       expect.objectContaining({ method: "PATCH" }),
     )

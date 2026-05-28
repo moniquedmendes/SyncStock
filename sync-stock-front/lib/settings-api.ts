@@ -1,5 +1,7 @@
 "use client"
 
+import { getCsrfHeaders } from "@/lib/csrf-api"
+
 export interface SettingsData {
   nomeEmpresa: string
   cnpj: string
@@ -70,6 +72,7 @@ export async function updateSettings(input: SettingsData): Promise<SettingsData>
     credentials: "include",
     headers: {
       "content-type": "application/json",
+      ...(await getCsrfHeaders()),
     },
     body: JSON.stringify(input),
   })

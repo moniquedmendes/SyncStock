@@ -61,7 +61,7 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
             }
         ]);
 
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.GetAsync("/api/products");
         var payload = await response.Content.ReadFromJsonAsync<List<ApiProductResponse>>();
@@ -106,7 +106,7 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
             }
         ]);
 
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var inactiveResponse = await client.GetAsync("/api/products?status=inactive");
         var inactivePayload = await inactiveResponse.Content.ReadFromJsonAsync<List<ApiProductResponse>>();
@@ -125,7 +125,7 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
     public async Task Products_endpoint_rejects_invalid_status_filter()
     {
         await SeedProductsAsync([]);
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.GetAsync("/api/products?status=archived");
         var payload = await response.Content.ReadAsStringAsync();
@@ -138,7 +138,7 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
     public async Task Create_product_endpoint_persists_a_new_active_product()
     {
         await SeedProductsAsync([]);
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.PostAsJsonAsync("/api/products", new
         {
@@ -190,7 +190,7 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
             }
         ]);
 
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.PostAsJsonAsync("/api/products", new
         {
@@ -227,7 +227,7 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
             Ativo = true
         };
         await SeedProductsAsync([product]);
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.PutAsJsonAsync($"/api/products/{product.Id}", new
         {
@@ -283,7 +283,7 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
             Ativo = true
         };
         await SeedProductsAsync([first, second]);
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.PutAsJsonAsync($"/api/products/{second.Id}", new
         {
@@ -318,7 +318,7 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
             Ativo = true
         };
         await SeedProductsAsync([product]);
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.PatchAsync($"/api/products/{product.Id}/deactivate", content: null);
         var payload = await response.Content.ReadFromJsonAsync<ApiProductResponse>();
@@ -346,7 +346,7 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
             Ativo = false
         };
         await SeedProductsAsync([product]);
-        using var client = await CreateAuthenticatedClientAsync();
+        using var client = await CreateAuthenticatedClientAsync(includeCsrf: true);
 
         var response = await client.PatchAsync($"/api/products/{product.Id}/reactivate", content: null);
         var payload = await response.Content.ReadFromJsonAsync<ApiProductResponse>();
@@ -405,7 +405,7 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
         await context.SaveChangesAsync();
     }
 
-    private async Task<HttpClient> CreateAuthenticatedClientAsync()
+    private async Task<HttpClient> CreateAuthenticatedClientAsync(bool includeCsrf = false)
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -419,6 +419,11 @@ public sealed class ApiProductsFlowTests : IClassFixture<SyncStockWebApplication
         });
 
         Assert.Equal(HttpStatusCode.OK, loginResponse.StatusCode);
+        if (includeCsrf)
+        {
+            await ApiTestCsrf.AddHeaderAsync(client);
+        }
+
         return client;
     }
 

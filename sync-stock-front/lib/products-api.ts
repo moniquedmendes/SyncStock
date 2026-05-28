@@ -1,5 +1,7 @@
 "use client"
 
+import { getCsrfHeaders } from "@/lib/csrf-api"
+
 export interface Product {
   id: number
   codigo: string
@@ -100,10 +102,16 @@ async function sendProductMutation(
   fallbackMessage: string,
   init: RequestInit,
 ): Promise<Product> {
+  const headers = new Headers(init.headers)
+  for (const [name, value] of Object.entries(await getCsrfHeaders())) {
+    headers.set(name, value)
+  }
+
   const response = await fetch(url, {
     cache: "no-store",
     credentials: "include",
     ...init,
+    headers,
   })
 
   if (!response.ok) {

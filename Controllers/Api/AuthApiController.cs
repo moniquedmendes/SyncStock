@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -17,6 +18,14 @@ public sealed class AuthApiController : ControllerBase
     public AuthApiController(IAuthService authService)
     {
         _authService = authService;
+    }
+
+    [AllowAnonymous]
+    [HttpGet("csrf")]
+    public ActionResult<CsrfTokenResponse> Csrf([FromServices] IAntiforgery antiforgery)
+    {
+        var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+        return Ok(new CsrfTokenResponse(tokens.RequestToken ?? string.Empty));
     }
 
     [AllowAnonymous]
@@ -66,4 +75,6 @@ public sealed class AuthApiController : ControllerBase
         HttpContext.Session.SetString("UsuarioLogado", usuario.Nome);
         HttpContext.Session.SetString("Perfil", usuario.Perfil);
     }
+
+    public sealed record CsrfTokenResponse(string Token);
 }

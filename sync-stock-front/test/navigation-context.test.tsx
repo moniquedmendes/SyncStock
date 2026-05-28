@@ -45,7 +45,7 @@ describe("NavigationProvider", () => {
       )
       .mockResolvedValueOnce(
         jsonResponse(
-          { nome: "Administrador", login: "admin", perfil: "Admin" },
+          { token: "csrf-token" },
           { status: 200 },
         ),
       )

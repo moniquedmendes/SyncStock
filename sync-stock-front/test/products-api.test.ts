@@ -53,6 +53,7 @@ describe("products api", () => {
   it("sends product mutation requests to the expected endpoints", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
       .mockImplementation(async () => jsonResponse(productPayload))
     vi.stubGlobal("fetch", fetchMock)
 
@@ -62,36 +63,47 @@ describe("products api", () => {
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
+      "/api/auth/csrf",
+      expect.objectContaining({ credentials: "include" }),
+    )
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
       "/api/products/1",
       expect.objectContaining({
         method: "PUT",
         body: JSON.stringify(updatePayload),
+        headers: expect.any(Headers),
       }),
     )
     expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+      3,
       "/api/products/1/deactivate",
       expect.objectContaining({ method: "PATCH" }),
     )
     expect(fetchMock).toHaveBeenNthCalledWith(
-      3,
+      4,
       "/api/products/1/reactivate",
       expect.objectContaining({ method: "PATCH" }),
     )
+    const headers = (fetchMock.mock.calls[1][1] as RequestInit).headers as Headers
+    expect(headers.get("X-CSRF-TOKEN")).toBe("csrf-token")
   })
 
   it("uses problem details for mutation errors", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>().mockResolvedValue(
-        jsonResponse(
-          {
-            title: "Duplicate product code",
-            detail: "Ja existe um produto cadastrado com esse codigo.",
-          },
-          { status: 409 },
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(jsonResponse({ token: "csrf-token" }))
+        .mockResolvedValueOnce(
+          jsonResponse(
+            {
+              title: "Duplicate product code",
+              detail: "Ja existe um produto cadastrado com esse codigo.",
+            },
+            { status: 409 },
+          ),
         ),
-      ),
     )
 
     await expect(updateProduct(1, updatePayload)).rejects.toThrow(
