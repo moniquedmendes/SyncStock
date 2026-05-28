@@ -39,6 +39,91 @@ public sealed class ApiStockMovementsFlowTests : IClassFixture<SyncStockWebAppli
     }
 
     [Fact]
+    public async Task Stock_movement_history_endpoint_requires_an_authenticated_user()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false
+        });
+
+        var response = await client.GetAsync("/api/stock-movements");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Stock_movement_history_returns_filtered_movements_in_newest_first_order()
+    {
+        var product = await SeedProductAsync(quantity: 20);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<EstoqueContext>();
+            context.Movimentacoes.AddRange(
+                new Movimentacao
+                {
+                    ProdutoId = product.Id,
+                    Tipo = "Entrada",
+                    Quantidade = 5,
+                    Data = new DateTime(2026, 4, 2),
+                    Observacao = "Reposicao"
+                },
+                new Movimentacao
+                {
+                    ProdutoId = product.Id,
+                    Tipo = "Saida",
+                    Quantidade = 3,
+                    Data = new DateTime(2026, 4, 3),
+                    Observacao = "Venda"
+                },
+                new Movimentacao
+                {
+                    ProdutoId = product.Id,
+                    Tipo = "Entrada",
+                    Quantidade = 2,
+                    Data = new DateTime(2026, 4, 4),
+                    Observacao = "Ajuste"
+                },
+                new Movimentacao
+                {
+                    ProdutoId = product.Id,
+                    Tipo = "Entrada",
+                    Quantidade = 7,
+                    Data = new DateTime(2026, 5, 1),
+                    Observacao = "Fora do periodo"
+                });
+            await context.SaveChangesAsync();
+        }
+
+        using var client = await CreateAuthenticatedClientAsync();
+
+        var response = await client.GetAsync(
+            $"/api/stock-movements?from=2026-04-01&to=2026-04-30&type=Entrada&productId={product.Id}");
+        var payload = await response.Content.ReadFromJsonAsync<List<ApiStockMovementListItemResponse>>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(payload);
+        Assert.Equal(2, payload!.Count);
+        Assert.Equal("Ajuste", payload[0].Observation);
+        Assert.Equal("Reposicao", payload[1].Observation);
+        Assert.Equal("Pastilha de Freio Dianteira", payload[0].ProductName);
+        Assert.Equal(20, payload[0].CurrentStock);
+    }
+
+    [Fact]
+    public async Task Stock_movement_history_rejects_invalid_filters()
+    {
+        await SeedProductAsync(quantity: 20);
+        using var client = await CreateAuthenticatedClientAsync();
+
+        var invalidDate = await client.GetAsync(
+            "/api/stock-movements?from=2026-05-02&to=2026-05-01");
+        var invalidType = await client.GetAsync("/api/stock-movements?type=Ajuste");
+
+        Assert.Equal(HttpStatusCode.BadRequest, invalidDate.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidType.StatusCode);
+    }
+
+    [Fact]
     public async Task Entry_movement_increases_stock_and_records_the_movement()
     {
         var product = await SeedProductAsync(quantity: 10);
@@ -262,4 +347,14 @@ public sealed class ApiStockMovementsFlowTests : IClassFixture<SyncStockWebAppli
         DateTime Date,
         string Observation,
         int ResultingStock);
+
+    private sealed record ApiStockMovementListItemResponse(
+        int Id,
+        int ProductId,
+        string ProductName,
+        string Type,
+        int Quantity,
+        DateTime Date,
+        string Observation,
+        int CurrentStock);
 }

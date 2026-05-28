@@ -16,6 +16,71 @@ public sealed class StockMovementService : IStockMovementService
         _context = context;
     }
 
+    public async Task<StockMovementQueryResult> GetMovementsAsync(
+        StockMovementQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        var movementType = string.IsNullOrWhiteSpace(query.Type)
+            ? null
+            : NormalizeType(query.Type);
+        if (!string.IsNullOrWhiteSpace(query.Type) && movementType is null)
+        {
+            return new StockMovementQueryResult(
+                StockMovementQueryError.InvalidType,
+                Array.Empty<StockMovementListItemResponse>());
+        }
+
+        if (query.From.HasValue && query.To.HasValue && query.From.Value.Date > query.To.Value.Date)
+        {
+            return new StockMovementQueryResult(
+                StockMovementQueryError.InvalidDateRange,
+                Array.Empty<StockMovementListItemResponse>());
+        }
+
+        var movements = _context.Movimentacoes
+            .AsNoTracking()
+            .Include(movement => movement.Produto)
+            .AsQueryable();
+
+        if (query.From.HasValue)
+        {
+            var fromDate = query.From.Value.Date;
+            movements = movements.Where(movement => movement.Data >= fromDate);
+        }
+
+        if (query.To.HasValue)
+        {
+            var toExclusive = query.To.Value.Date.AddDays(1);
+            movements = movements.Where(movement => movement.Data < toExclusive);
+        }
+
+        if (movementType is not null)
+        {
+            movements = movements.Where(movement => movement.Tipo == movementType);
+        }
+
+        if (query.ProductId.HasValue)
+        {
+            movements = movements.Where(movement => movement.ProdutoId == query.ProductId.Value);
+        }
+
+        var payload = await movements
+            .OrderByDescending(movement => movement.Data)
+            .ThenByDescending(movement => movement.Id)
+            .Select(movement => new StockMovementListItemResponse(
+                movement.Id,
+                movement.ProdutoId,
+                movement.Produto.Nome,
+                movement.Tipo,
+                movement.Quantidade,
+                movement.Data,
+                movement.Observacao,
+                movement.Produto.QuantidadeEstoque))
+            .ToListAsync(cancellationToken);
+
+        return new StockMovementQueryResult(StockMovementQueryError.None, payload);
+    }
+
     public async Task<StockMovementResult> CreateMovementAsync(
         CreateStockMovementRequest request,
         CancellationToken cancellationToken = default)
