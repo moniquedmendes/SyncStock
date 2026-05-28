@@ -16,20 +16,31 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-accent px-6">
-      <form className="relative w-96 max-w-[40vw]" onSubmit={handleSearch}>
-        <Input
-          aria-label="Buscar produtos"
-          placeholder="Buscar produtos, fornecedores..."
-          value={productSearchQuery}
-          onChange={(event) => setProductSearchQuery(event.target.value)}
-          className="h-9 border-secondary bg-secondary pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
-        />
+      <form
+        role="search"
+        aria-label="Busca de produtos"
+        className="flex w-96 max-w-[40vw] items-center gap-2"
+        onSubmit={handleSearch}
+      >
+        <div className="relative flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            aria-label="Buscar produtos"
+            placeholder="Buscar produtos, fornecedores..."
+            value={productSearchQuery}
+            onChange={(event) => setProductSearchQuery(event.target.value)}
+            className="h-9 border-secondary bg-secondary pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-primary"
+          />
+        </div>
         <button
           type="submit"
-          className="absolute left-2.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground"
+          aria-label="Buscar produtos"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-secondary bg-secondary text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Search className="h-4 w-4" />
-          <span className="sr-only">Buscar</span>
         </button>
       </form>
 
