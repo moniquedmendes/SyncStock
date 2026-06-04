@@ -26,6 +26,11 @@ export interface UpdateUserInput {
   perfil: UserProfile
 }
 
+export interface UpdateCurrentUserInput {
+  nome: string
+  login: string
+}
+
 export class UsersApiError extends Error {
   status: number
 
@@ -89,9 +94,23 @@ export async function fetchUsers(): Promise<User[]> {
   return sendUserRequest<User[]>("/api/users", "Nao foi possivel carregar os usuarios.")
 }
 
+export async function fetchCurrentUserProfile(): Promise<User> {
+  return sendUserRequest<User>("/api/users/me", "Nao foi possivel carregar sua conta.")
+}
+
 export async function createUser(input: CreateUserInput): Promise<User> {
   return sendUserRequest<User>("/api/users", "Nao foi possivel salvar o usuario.", {
     method: "POST",
+    headers: {
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateCurrentUser(input: UpdateCurrentUserInput): Promise<User> {
+  return sendUserRequest<User>("/api/users/me", "Nao foi possivel atualizar sua conta.", {
+    method: "PUT",
     headers: {
       "content-type": "application/json",
     },
@@ -133,4 +152,18 @@ export async function updateUserPassword(id: number, senha: string): Promise<Use
     },
     body: JSON.stringify({ senha }),
   })
+}
+
+export async function updateCurrentUserPassword(senha: string): Promise<User> {
+  return sendUserRequest<User>(
+    "/api/users/me/password",
+    "Nao foi possivel atualizar sua senha.",
+    {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ senha }),
+    },
+  )
 }

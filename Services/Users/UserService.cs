@@ -30,6 +30,15 @@ public sealed class UserService : IUserService
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<UserResponse?> GetUserAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var user = await _context.Usuarios
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        return user is null ? null : ToResponse(user);
+    }
+
     public async Task<UserMutationResult> CreateUserAsync(
         CreateUserRequest request,
         CancellationToken cancellationToken = default)
@@ -91,6 +100,30 @@ public sealed class UserService : IUserService
         user.Nome = request.Nome.Trim();
         user.Login = normalizedLogin;
         user.Perfil = normalizedProfile;
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return new UserMutationResult(UserMutationError.None, ToResponse(user));
+    }
+
+    public async Task<UserMutationResult> UpdateCurrentUserAsync(
+        int id,
+        UpdateCurrentUserRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _context.Usuarios.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (user is null)
+        {
+            return new UserMutationResult(UserMutationError.UserNotFound);
+        }
+
+        var normalizedLogin = NormalizeLogin(request.Login);
+        if (await LoginExistsAsync(normalizedLogin, id, cancellationToken))
+        {
+            return new UserMutationResult(UserMutationError.DuplicateLogin);
+        }
+
+        user.Nome = request.Nome.Trim();
+        user.Login = normalizedLogin;
 
         await _context.SaveChangesAsync(cancellationToken);
         return new UserMutationResult(UserMutationError.None, ToResponse(user));

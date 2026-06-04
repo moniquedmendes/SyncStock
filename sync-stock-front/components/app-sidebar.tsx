@@ -7,6 +7,7 @@ import {
   History,
   BarChart3,
   Users,
+  User,
   Settings,
   LogOut,
   Cog,
@@ -14,20 +15,26 @@ import {
 import { useNavigation, type Page } from "@/lib/navigation-context"
 import { cn } from "@/lib/utils"
 
-const navItems: { label: string; icon: React.ElementType; page: Page }[] = [
+const navItems: {
+  label: string
+  icon: React.ElementType
+  page: Page
+  adminOnly?: boolean
+}[] = [
   { label: "Dashboard", icon: LayoutDashboard, page: "dashboard" },
   { label: "Produtos", icon: Package, page: "products" },
   { label: "Movimentacao", icon: ArrowLeftRight, page: "stock-movement" },
   { label: "Historico", icon: History, page: "stock-history" },
   { label: "Relatorios", icon: BarChart3, page: "reports" },
-  { label: "Usuarios", icon: Users, page: "users" },
-  { label: "Configuracoes", icon: Settings, page: "settings" },
+  { label: "Minha Conta", icon: User, page: "my-account" },
+  { label: "Usuarios", icon: Users, page: "users", adminOnly: true },
+  { label: "Configuracoes", icon: Settings, page: "settings", adminOnly: true },
 ]
 
 export function AppSidebar() {
   const { currentPage, currentUser, navigate, logout } = useNavigation()
   const visibleNavItems = navItems.filter(
-    (item) => item.page !== "users" || currentUser?.perfil === "Admin",
+    (item) => !item.adminOnly || currentUser?.perfil === "Admin",
   )
 
   return (

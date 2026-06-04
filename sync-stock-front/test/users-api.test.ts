@@ -2,7 +2,10 @@ import {
   activateUser,
   createUser,
   deactivateUser,
+  fetchCurrentUserProfile,
   fetchUsers,
+  updateCurrentUser,
+  updateCurrentUserPassword,
   updateUser,
   updateUserPassword,
 } from "@/lib/users-api"
@@ -55,6 +58,12 @@ describe("users api", () => {
     await deactivateUser(1)
     await activateUser(1)
     await updateUserPassword(1, "novaSenha123")
+    await fetchCurrentUserProfile()
+    await updateCurrentUser({
+      nome: "Maria Atualizada",
+      login: "maria.atualizada",
+    })
+    await updateCurrentUserPassword("senhaNova123")
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
@@ -84,6 +93,21 @@ describe("users api", () => {
     expect(fetchMock).toHaveBeenNthCalledWith(
       6,
       "/api/users/1/password",
+      expect.objectContaining({ method: "PATCH" }),
+    )
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      7,
+      "/api/users/me",
+      expect.objectContaining({ credentials: "include" }),
+    )
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      8,
+      "/api/users/me",
+      expect.objectContaining({ method: "PUT" }),
+    )
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      9,
+      "/api/users/me/password",
       expect.objectContaining({ method: "PATCH" }),
     )
     const headers = (fetchMock.mock.calls[1][1] as RequestInit).headers as Headers
